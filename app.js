@@ -497,8 +497,23 @@ async function renderStats(sub, roundId) {
     q(db.from('scoring_rates').select('*')),
   ]);
   const played = rounds.filter((r) => r.holes_played > 0);
+  // Rounds started but never scored don't count toward stats, but still need to be reachable to resume or delete.
+  const unscored = rounds.filter((r) => r.holes_played === 0);
+  const unscoredCard = (list) => (list.length ? `
+    <div class="card"><h3>Not started <span class="muted small">(no holes scored)</span></h3><ul class="list">
+      ${list.map((r) => `
+        <li data-id="${r.round_id}">
+          <div><b>${esc(r.course_name)}</b><div class="muted small">${fmtDate(r.round_date)}</div></div>
+          <span class="pill gray">Resume or delete</span>
+        </li>`).join('')}
+    </ul></div>` : '');
+  const openRound = (e) => {
+    const li = e.target.closest('li[data-id]');
+    if (li) go(`#stats/round/${li.dataset.id}`);
+  };
   if (!played.length) {
-    view.innerHTML = '<h2>Stats</h2><div class="card empty">No rounds yet. Play one on the Play tab!</div>';
+    view.innerHTML = `<h2>Stats</h2><div class="card empty">No rounds yet. Play one on the Play tab!</div>${unscoredCard(unscored)}`;
+    view.querySelector('.list')?.addEventListener('click', openRound);
     return;
   }
 
@@ -569,12 +584,10 @@ async function renderStats(sub, roundId) {
             <div><b>${esc(r.course_name)}</b><div class="muted small">${fmtDate(r.round_date)}${r.holes_played < r.course_holes ? ` · ${r.holes_played}/${r.course_holes} holes` : ''}</div></div>
             <div style="text-align:right"><b>${r.strokes}</b> <span class="to-par ${parClass(r.score_to_par)}">${fmtPar(r.score_to_par)}</span></div>
           </li>`).join('')}
-      </ul></div>`;
+      </ul></div>
+      ${unscoredCard(unscored.filter((r) => !courseId || r.course_id === courseId))}`;
 
-    body.querySelector('.list').addEventListener('click', (e) => {
-      const li = e.target.closest('li[data-id]');
-      if (li) go(`#stats/round/${li.dataset.id}`);
-    });
+    body.querySelectorAll('.list').forEach((l) => l.addEventListener('click', openRound));
   };
 
   document.getElementById('filter').addEventListener('change', (e) => draw(Number(e.target.value) || null));
