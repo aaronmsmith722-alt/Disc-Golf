@@ -13,7 +13,7 @@ empty bag and no rounds; everyone shares the same course and hole data.
 |---|---|
 | **Plan** | Search 99 Utah courses. A course page shows average, shortest and longest hole distances, a hole-by-hole distance profile, and your course notes. Pick discs (or tap **Suggest** / **Copy last bag**) and start a round. |
 | **Play** | Score hole by hole with big +/− buttons. Shows a running total and score to par. Each hole saves as you go, so a round survives closing the browser. Tap any hole number to fix a score. |
-| **Stats** | Rounds played, average score to par, best round, birdie / par / bogey rates, a trend chart, per-course averages, and every round's scorecard. Filter by course. |
+| **Stats** | Rounds played, average score to par, best round, birdie / par / bogey rates, a trend chart, per-course averages, and every round's scorecard. Filter by course and by your last 5, 10, 20 or 50 rounds. |
 | **Bag** | Your discs with flight numbers (speed / glide / turn / fade). Add or remove discs. |
 
 ## Running it
@@ -50,7 +50,7 @@ Added since the writeup:
 - `course_notes`: each person's private notes on a course. `courses.user_notes`
   is now shared course info.
 
-The app reads its stats from four views defined in
+The app reads its stats from views defined in
 [`supabase/views.sql`](supabase/views.sql). They calculate everything from
 `hole_scores` and `holes` when queried, so no totals are stored.
 

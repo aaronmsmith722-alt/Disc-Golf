@@ -49,3 +49,16 @@ select hs.course_id,
 from public.hole_scores hs
 join public.holes h on h.hole_id = hs.hole_id
 group by hs.course_id;
+
+-- Score-type counts per round, so stats can be limited to the last N rounds
+create view public.round_scoring with (security_invoker = true) as
+select hs.round_id, hs.course_id,
+       count(*)::int                                          as holes_played,
+       count(*) filter (where hs.strokes <= h.par - 2)::int  as eagles,
+       count(*) filter (where hs.strokes =  h.par - 1)::int  as birdies,
+       count(*) filter (where hs.strokes =  h.par)::int      as pars,
+       count(*) filter (where hs.strokes =  h.par + 1)::int  as bogeys,
+       count(*) filter (where hs.strokes >= h.par + 2)::int  as doubles
+from public.hole_scores hs
+join public.holes h on h.hole_id = hs.hole_id
+group by hs.round_id, hs.course_id;

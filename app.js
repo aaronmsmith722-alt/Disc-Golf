@@ -494,8 +494,9 @@ async function renderStats(sub, roundId) {
 
   const [rounds, rates] = await Promise.all([
     q(db.from('round_summary').select('*').order('round_date', { ascending: false }).order('round_id', { ascending: false })),
-    q(db.from('scoring_rates').select('*')),
+    q(db.from('round_scoring').select('*')),
   ]);
+  const ratesByRound = new Map(rates.map((r) => [r.round_id, r]));
   const played = rounds.filter((r) => r.holes_played > 0);
   // Rounds started but never scored don't count toward stats, but still need to be reachable to resume or delete.
   const unscored = rounds.filter((r) => r.holes_played === 0);
@@ -522,21 +523,41 @@ async function renderStats(sub, roundId) {
 
   view.innerHTML = `
     <h2>Stats</h2>
-    <select id="filter" aria-label="Course filter">
-      <option value="">All courses</option>
-      ${coursesPlayed.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join('')}
-    </select>
+    <div class="row">
+      <select id="filter" aria-label="Course filter">
+        <option value="">All courses</option>
+        ${coursesPlayed.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join('')}
+      </select>
+      <select id="window" aria-label="How many recent rounds" style="flex:0 0 auto;width:auto">
+        <option value="">All rounds</option>
+        ${[5, 10, 20, 50].map((n) => `<option value="${n}">Last ${n}</option>`).join('')}
+      </select>
+    </div>
     <div id="statsBody" style="margin-top:12px"></div>`;
 
   const body = document.getElementById('statsBody');
-  const draw = (courseId) => {
-    const rs = courseId ? played.filter((r) => r.course_id === courseId) : played;
+  const courseSel = document.getElementById('filter');
+  const windowSel = document.getElementById('window');
+  // Remember the filters on this device; ignore a saved course that no longer has rounds.
+  try {
+    const saved = JSON.parse(localStorage.getItem('statsFilters') || '{}');
+    if (coursesPlayed.some(([id]) => String(id) === saved.course)) courseSel.value = saved.course;
+    if (saved.last) windowSel.value = saved.last;
+  } catch { /* storage blocked */ }
+
+  const draw = () => {
+    const courseId = Number(courseSel.value) || null;
+    const last = Number(windowSel.value) || null;
+    try { localStorage.setItem('statsFilters', JSON.stringify({ course: courseSel.value, last: windowSel.value })); } catch { /* storage blocked */ }
+    // played is newest first, so the last N rounds are the first N.
+    const ofCourse = courseId ? played.filter((r) => r.course_id === courseId) : played;
+    const rs = last ? ofCourse.slice(0, last) : ofCourse;
     // Averages only use complete rounds so a 10-hole round doesn't look like a great score.
     const full = rs.filter((r) => r.holes_played === r.course_holes);
     const avgToPar = full.length ? full.reduce((s, r) => s + r.score_to_par, 0) / full.length : null;
     const best = full.reduce((b, r) => (!b || r.score_to_par < b.score_to_par ? r : b), null);
 
-    const rr = rates.filter((r) => !courseId || r.course_id === courseId)
+    const rr = rs.map((r) => ratesByRound.get(r.round_id)).filter(Boolean)
       .reduce((a, r) => {
         for (const k of ['holes_played', 'eagles', 'birdies', 'pars', 'bogeys', 'doubles']) a[k] += r[k];
         return a;
@@ -547,7 +568,7 @@ async function renderStats(sub, roundId) {
         <b style="text-align:right">${pct(n, rr.holes_played)}%</b></div>`;
 
     const perCourse = courseId ? '' : coursesPlayed.map(([id, name]) => {
-      const f = played.filter((r) => r.course_id === id && r.holes_played === r.course_holes);
+      const f = full.filter((r) => r.course_id === id);
       if (!f.length) return '';
       const avg = f.reduce((s, r) => s + r.strokes, 0) / f.length;
       const avgP = f.reduce((s, r) => s + r.score_to_par, 0) / f.length;
@@ -558,7 +579,7 @@ async function renderStats(sub, roundId) {
 
     body.innerHTML = `
       <div class="metrics">
-        <div class="metric"><b>${rs.length}</b><span>rounds</span></div>
+        <div class="metric"><b>${rs.length}</b><span>${last && rs.length === last ? `last ${last} rounds` : 'rounds'}</span></div>
         <div class="metric"><b class="to-par ${avgToPar == null ? '' : parClass(avgToPar)}">${avgToPar == null ? '–' : fmtPar(+avgToPar.toFixed(1))}</b><span>avg to par</span></div>
         <div class="metric"><b class="to-par ${best ? parClass(best.score_to_par) : ''}">${best ? fmtPar(best.score_to_par) : '–'}</b><span>best round</span></div>
       </div>
@@ -572,7 +593,7 @@ async function renderStats(sub, roundId) {
         ${rateRow('Double+', rr.doubles, 'c-double')}
       </div>
 
-      ${full.length >= 2 ? `<div class="card"><h3>Trend <span class="muted small">(score to par, last ${Math.min(full.length, 20)} full rounds)</span></h3>${trendChart(full.slice(0, 20).reverse())}</div>` : ''}
+      ${full.length >= 2 ? `<div class="card"><h3>Trend <span class="muted small">(score to par, ${full.length > 50 ? 'last 50' : full.length} full rounds)</span></h3>${trendChart(full.slice(0, 50).reverse())}</div>` : ''}
 
       ${perCourse ? `<div class="card"><h3>By course <span class="muted small">(full rounds)</span></h3>
         <table class="scorecard"><thead><tr><th style="text-align:left">Course</th><th>Rds</th><th>Avg</th><th>±Par</th><th>Best</th></tr></thead>
@@ -590,8 +611,9 @@ async function renderStats(sub, roundId) {
     body.querySelectorAll('.list').forEach((l) => l.addEventListener('click', openRound));
   };
 
-  document.getElementById('filter').addEventListener('change', (e) => draw(Number(e.target.value) || null));
-  draw(null);
+  courseSel.addEventListener('change', draw);
+  windowSel.addEventListener('change', draw);
+  draw();
 }
 
 // Simple inline SVG line chart; below the zero line is under par.
