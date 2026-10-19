@@ -198,7 +198,7 @@ async function renderCourse(courseId) {
   if (!course) { view.innerHTML = '<div class="card empty">Course not found.</div>'; return; }
   const [holes, discs, lastBag, [myNotes]] = await Promise.all([
     q(db.from('holes').select('*').eq('course_id', courseId).order('hole_number')),
-    q(db.from('discs').select('*').order('speed', { ascending: false })),
+    myDiscs(),
     lastRoundBag(),
     q(db.from('course_notes').select('notes').eq('course_id', courseId)),
   ]);
@@ -240,7 +240,7 @@ async function renderCourse(courseId) {
 
     <div class="card">
       <h3>My notes</h3>
-      ${course.user_notes ? `<p class="muted small" style="margin-top:-4px">Course info: ${esc(course.user_notes)}</p>` : ''}
+      ${course.year_established ? `<p class="muted small" style="margin-top:-4px">Established ${course.year_established}</p>` : ''}
       <textarea id="notes" placeholder="Wind, tricky holes, which discs worked…">${esc(myNotes?.notes)}</textarea>
       <button class="btn" id="saveNotes" style="margin-top:8px">Save notes</button>
     </div>
@@ -643,7 +643,7 @@ async function renderRound(id) {
   const [[summary], details, bag] = await Promise.all([
     q(db.from('round_summary').select('*').eq('round_id', id)),
     q(db.from('score_details').select('*').eq('round_id', id).order('hole_number')),
-    q(db.from('round_discs').select('discs(*)').eq('round_id', id)),
+    q(db.from('round_discs').select(`discs(disc_id, disc_models(${MODEL_COLS}))`).eq('round_id', id)),
   ]);
   if (!summary) { view.innerHTML = '<div class="card empty">Round not found.</div>'; return; }
 
@@ -670,7 +670,7 @@ async function renderRound(id) {
     </div>
     <div class="card">
       <h3>Bag</h3>
-      ${bag.length ? bag.map(({ discs: d }) => `
+      ${bag.length ? bag.map(({ discs }) => flattenDisc(discs)).sort((a, b) => b.speed - a.speed).map((d) => `
         <div class="disc"><span class="name"><span class="cat ${CAT_CLASS[d.category]}"></span>${esc(d.disc_name)}
           <span class="muted small">${esc(d.brand)}</span></span><span class="flight">${flight(d)}</span></div>`).join('')
         : '<p class="muted">No discs recorded for this round.</p>'}
@@ -692,8 +692,22 @@ async function renderRound(id) {
 
 // ---------- BAG (discs) ----------
 
+// A disc you own points at a disc model; the model holds brand, type and flight numbers.
+const MODEL_COLS = 'model_id, brand, model_name, category, speed, glide, turn, fade';
+const flattenDisc = ({ disc_id, disc_models: m }) => ({ disc_id, ...m, disc_name: m.model_name });
+
+async function myDiscs() {
+  const rows = await q(db.from('discs').select(`disc_id, disc_models(${MODEL_COLS})`));
+  return rows.map(flattenDisc).sort((a, b) => b.speed - a.speed || a.disc_name.localeCompare(b.disc_name));
+}
+
 async function renderBag() {
-  const discs = await q(db.from('discs').select('*').order('speed', { ascending: false }));
+  const [discs, models] = await Promise.all([
+    myDiscs(),
+    q(db.from('disc_models').select(MODEL_COLS).order('brand').order('model_name')),
+  ]);
+  const brands = [...new Set(models.map((m) => m.brand))];
+
   view.innerHTML = `
     <h2>My discs</h2>
     ${CATEGORIES.map((cat) => {
@@ -707,25 +721,46 @@ async function renderBag() {
               <button class="btn danger small" data-del="${d.disc_id}" aria-label="Remove ${esc(d.disc_name)}">✕</button>
             </div>`).join('')}
         </div>` : '';
-    }).join('') || '<div class="card empty">No discs yet.</div>'}
+    }).join('') || '<div class="card empty">Your bag is empty. Add your first disc below.</div>'}
     <p class="muted small">Flight numbers: Speed | Glide | Turn | Fade</p>
 
     <form class="card" id="addDisc">
       <h3>Add a disc</h3>
-      <div class="row">
-        <div><label for="dname">Name</label><input type="text" id="dname" required></div>
-        <div><label for="dbrand">Brand</label><input type="text" id="dbrand"></div>
+      <label for="model">Disc</label>
+      <select id="model" required>
+        <option value="">Choose a disc…</option>
+        ${brands.map((b) => `<optgroup label="${esc(b)}">
+          ${models.filter((m) => m.brand === b).map((m) =>
+            `<option value="${m.model_id}">${esc(m.model_name)} (${flight(m)})</option>`).join('')}
+        </optgroup>`).join('')}
+        <option value="new">+ My disc isn't listed</option>
+      </select>
+      <div id="newModel" hidden>
+        <p class="muted small">This adds the disc to the shared list so others can pick it too.</p>
+        <div class="row">
+          <div><label for="dname">Name</label><input type="text" id="dname"></div>
+          <div><label for="dbrand">Brand</label><input type="text" id="dbrand" list="brandList"></div>
+        </div>
+        <datalist id="brandList">${brands.map((b) => `<option value="${esc(b)}">`).join('')}</datalist>
+        <label for="dcat">Type</label>
+        <select id="dcat">${CATEGORIES.map((c) => `<option>${c}</option>`).join('')}</select>
+        <div class="row">
+          <div><label for="dspeed">Speed</label><input type="number" id="dspeed" min="1" max="14"></div>
+          <div><label for="dglide">Glide</label><input type="number" id="dglide" min="1" max="7" step="0.5"></div>
+          <div><label for="dturn">Turn</label><input type="number" id="dturn" min="-5" max="1" step="0.5"></div>
+          <div><label for="dfade">Fade</label><input type="number" id="dfade" min="0" max="5" step="0.5"></div>
+        </div>
       </div>
-      <label for="dcat">Type</label>
-      <select id="dcat">${CATEGORIES.map((c) => `<option>${c}</option>`).join('')}</select>
-      <div class="row">
-        <div><label for="dspeed">Speed</label><input type="number" id="dspeed" min="1" max="14" required></div>
-        <div><label for="dglide">Glide</label><input type="number" id="dglide" min="1" max="7" step="0.5"></div>
-        <div><label for="dturn">Turn</label><input type="number" id="dturn" min="-5" max="1" step="0.5"></div>
-        <div><label for="dfade">Fade</label><input type="number" id="dfade" min="0" max="5" step="0.5"></div>
-      </div>
-      <button class="btn primary block" style="margin-top:12px">Add disc</button>
+      <button class="btn primary block" style="margin-top:12px">Add to my bag</button>
     </form>`;
+
+  const modelSel = document.getElementById('model');
+  const newBox = document.getElementById('newModel');
+  modelSel.onchange = () => {
+    const isNew = modelSel.value === 'new';
+    newBox.hidden = !isNew;
+    for (const id of ['dname', 'dbrand', 'dspeed']) document.getElementById(id).required = isNew;
+  };
 
   view.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
     const id = Number(b.dataset.del);
@@ -741,13 +776,23 @@ async function renderBag() {
 
   document.getElementById('addDisc').onsubmit = async (e) => {
     e.preventDefault();
-    const num = (id) => (document.getElementById(id).value === '' ? null : Number(document.getElementById(id).value));
-    await q(db.from('discs').insert({
-      disc_name: document.getElementById('dname').value.trim(),
-      brand: document.getElementById('dbrand').value.trim() || null,
-      category: document.getElementById('dcat').value,
-      speed: num('dspeed'), glide: num('dglide'), turn: num('dturn'), fade: num('dfade'),
-    }));
+    let modelId = Number(modelSel.value);
+    if (modelSel.value === 'new') {
+      const num = (id) => (document.getElementById(id).value === '' ? null : Number(document.getElementById(id).value));
+      const brand = document.getElementById('dbrand').value.trim();
+      const name = document.getElementById('dname').value.trim();
+      // Reuse the model if it's already in the list under the same brand and name.
+      const existing = models.find((m) => m.brand.toLowerCase() === brand.toLowerCase() && m.model_name.toLowerCase() === name.toLowerCase());
+      if (existing) modelId = existing.model_id;
+      else {
+        const [m] = await q(db.from('disc_models').insert({
+          brand, model_name: name, category: document.getElementById('dcat').value,
+          speed: num('dspeed'), glide: num('dglide'), turn: num('dturn'), fade: num('dfade'),
+        }).select('model_id'));
+        modelId = m.model_id;
+      }
+    }
+    await q(db.from('discs').insert({ model_id: modelId }));
     toast('Disc added');
     route();
   };

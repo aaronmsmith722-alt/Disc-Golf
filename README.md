@@ -36,27 +36,34 @@ full-screen like an app.
 
 ## Database
 
-Six tables, as described in the Phase 2 writeup: `courses`, `holes`, `rounds`,
-`hole_scores`, `discs` and `round_discs`.
+The full schema and sample data are in [`sql/schema.sql`](sql/schema.sql) and
+[`sql/data.sql`](sql/data.sql). Run `schema.sql` first, then `data.sql`, in the
+Supabase SQL editor. `schema.sql` drops and recreates every app table, so it also
+rebuilds an existing project. `data.sql` assigns the personal sample rows to the
+first account, so sign up in the app once before running it.
+
+Eight tables: `courses`, `holes`, `disc_models`, `discs`, `rounds`,
+`hole_scores`, `round_discs` and `course_notes`.
 
 Added since the writeup:
 
 - `courses.holes_count`: the listed number of holes, for courses that don't
   have hole-by-hole data yet.
-- `discs.glide`, `discs.turn`, `discs.fade`: the rest of each disc's flight
-  numbers.
+- `disc_models`: brand, type and flight numbers (speed, glide, turn, fade) for
+  each disc model. `discs` now just records who owns which model, so the model's
+  facts are stored once (3NF).
 - `rounds.user_id` and `discs.user_id`: the account that owns the row. Both
   default to the signed-in user.
-- `course_notes`: each person's private notes on a course. `courses.user_notes`
-  is now shared course info.
+- `course_notes`: each person's private notes on a course.
+- `courses.year_established`: replaces the old free-text `user_notes` column.
 
-The app reads its stats from views defined in
-[`supabase/views.sql`](supabase/views.sql). They calculate everything from
+The app reads its stats from views defined at the end of `schema.sql`. They calculate everything from
 `hole_scores` and `holes` when queried, so no totals are stored.
 
 Row Level Security is on for every table:
 
 - **courses, holes**: anyone can read; nobody can change them from the app.
+- **disc_models**: anyone can read; signed-in users can add a model that's missing.
 - **rounds, discs, course_notes**: only the owner can read or change them.
 - **hole_scores, round_discs**: allowed only when the round (and, for
   `round_discs`, the disc) belongs to the signed-in user.
