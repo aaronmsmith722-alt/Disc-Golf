@@ -3,7 +3,9 @@ import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const db = createClient(SUPABASE_URL, SUPABASE_KEY);
 const view = document.getElementById('view');
-const ACTIVE_KEY = 'activeRoundId';
+let user = null; // signed-in Supabase user; RLS limits every query to their own rounds and discs
+// The round in progress is remembered per account, so two people on one phone don't collide.
+const activeKey = () => `activeRoundId:${user?.id}`;
 
 // ---------- small helpers ----------
 
@@ -42,10 +44,10 @@ async function q(promise) {
 }
 
 const getActive = () => {
-  try { return Number(localStorage.getItem(ACTIVE_KEY)) || null; } catch { return null; }
+  try { return Number(localStorage.getItem(activeKey())) || null; } catch { return null; }
 };
 const setActive = (id) => {
-  try { id ? localStorage.setItem(ACTIVE_KEY, id) : localStorage.removeItem(ACTIVE_KEY); } catch { /* storage blocked */ }
+  try { id ? localStorage.setItem(activeKey(), id) : localStorage.removeItem(activeKey()); } catch { /* storage blocked */ }
 };
 
 // ---------- router ----------
@@ -53,6 +55,8 @@ const setActive = (id) => {
 const routes = { plan: renderPlan, play: renderPlay, stats: renderStats, bag: renderBag };
 
 async function route() {
+  document.body.classList.toggle('signed-out', !user);
+  if (!user) { renderAuth(); return; }
   const [tab = 'plan', ...rest] = location.hash.replace(/^#\/?/, '').split('/');
   const render = routes[tab] || renderPlan;
   document.querySelectorAll('.tabs button').forEach((b) =>
@@ -71,6 +75,86 @@ const go = (hash) => (location.hash === hash ? route() : (location.hash = hash))
 document.querySelectorAll('.tabs button').forEach((b) =>
   b.addEventListener('click', () => go(`#${b.dataset.tab}`)));
 window.addEventListener('hashchange', route);
+
+// ---------- ACCOUNTS ----------
+
+function showAccount() {
+  document.getElementById('account').hidden = !user;
+  document.getElementById('who').textContent = user?.email ?? '';
+}
+
+document.getElementById('logout').addEventListener('click', async () => {
+  await db.auth.signOut();
+  location.hash = '';
+});
+
+function renderAuth(mode = 'signin') {
+  const signup = mode === 'signup';
+  view.innerHTML = `
+    <form class="card auth" id="authForm">
+      <h2>${signup ? 'Create your account' : 'Log in'}</h2>
+      <p class="muted small">${signup
+        ? 'Start with an empty bag, then add your discs and rounds. Your data is private to you.'
+        : 'Plan your bag, score rounds and track your stats.'}</p>
+      <label for="email">Email</label>
+      <input type="text" inputmode="email" id="email" autocomplete="email" required>
+      <label for="password">Password</label>
+      <input type="password" id="password" autocomplete="${signup ? 'new-password' : 'current-password'}" minlength="6" required>
+      ${signup ? '<p class="muted small" style="margin:4px 0 0">At least 6 characters.</p>' : ''}
+      <p class="error" id="authError" hidden></p>
+      <button class="btn primary block" style="margin-top:14px">${signup ? 'Create account' : 'Log in'}</button>
+      <p class="small" style="text-align:center;margin:14px 0 0">
+        ${signup ? 'Already have an account?' : 'New here?'}
+        <button type="button" class="switch" id="switchMode">${signup ? 'Log in' : 'Create an account'}</button>
+      </p>
+      ${signup ? '' : '<p class="small" style="text-align:center;margin:6px 0 0"><button type="button" class="switch" id="forgot">Forgot password?</button></p>'}
+    </form>`;
+
+  const err = document.getElementById('authError');
+  const fail = (msg) => { err.textContent = msg; err.hidden = false; };
+  const email = () => document.getElementById('email').value.trim();
+
+  document.getElementById('switchMode').onclick = () => renderAuth(signup ? 'signin' : 'signup');
+  document.getElementById('forgot')?.addEventListener('click', async () => {
+    if (!email()) { fail('Enter your email above first.'); return; }
+    const { error } = await db.auth.resetPasswordForEmail(email(), { redirectTo: location.origin + location.pathname });
+    if (error) fail(error.message);
+    else toast('Check your email for a reset link');
+  });
+
+  document.getElementById('authForm').onsubmit = async (e) => {
+    e.preventDefault();
+    err.hidden = true;
+    const btn = e.target.querySelector('button.primary');
+    btn.disabled = true;
+    const creds = { email: email(), password: document.getElementById('password').value };
+    const { data, error } = signup ? await db.auth.signUp(creds) : await db.auth.signInWithPassword(creds);
+    btn.disabled = false;
+    if (error) { fail(error.message); return; }
+    // With email confirmation turned on, sign-up returns no session until the link is clicked.
+    if (signup && !data.session) fail('Check your email and click the confirmation link, then log in.');
+  };
+}
+
+function renderNewPassword() {
+  document.body.classList.add('signed-out');
+  view.innerHTML = `
+    <form class="card auth" id="pwForm">
+      <h2>Choose a new password</h2>
+      <label for="newpw">New password</label>
+      <input type="password" id="newpw" autocomplete="new-password" minlength="6" required>
+      <p class="error" id="pwError" hidden></p>
+      <button class="btn primary block" style="margin-top:14px">Save password</button>
+    </form>`;
+  document.getElementById('pwForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const { error } = await db.auth.updateUser({ password: document.getElementById('newpw').value });
+    if (error) { const p = document.getElementById('pwError'); p.textContent = error.message; p.hidden = false; return; }
+    toast('Password updated');
+    location.hash = '';
+    route();
+  };
+}
 
 // ---------- PLAN YOUR BAG ----------
 
@@ -112,10 +196,11 @@ async function renderPlan(courseId) {
 async function renderCourse(courseId) {
   const [course] = await q(db.from('course_layout_stats').select('*').eq('course_id', courseId));
   if (!course) { view.innerHTML = '<div class="card empty">Course not found.</div>'; return; }
-  const [holes, discs, lastBag] = await Promise.all([
+  const [holes, discs, lastBag, [myNotes]] = await Promise.all([
     q(db.from('holes').select('*').eq('course_id', courseId).order('hole_number')),
     q(db.from('discs').select('*').order('speed', { ascending: false })),
     lastRoundBag(),
+    q(db.from('course_notes').select('notes').eq('course_id', courseId)),
   ]);
 
   const hasHoles = holes.length > 0;
@@ -155,7 +240,8 @@ async function renderCourse(courseId) {
 
     <div class="card">
       <h3>My notes</h3>
-      <textarea id="notes" placeholder="Wind, tricky holes, which discs worked…">${esc(course.user_notes)}</textarea>
+      ${course.user_notes ? `<p class="muted small" style="margin-top:-4px">Course info: ${esc(course.user_notes)}</p>` : ''}
+      <textarea id="notes" placeholder="Wind, tricky holes, which discs worked…">${esc(myNotes?.notes)}</textarea>
       <button class="btn" id="saveNotes" style="margin-top:8px">Save notes</button>
     </div>
 
@@ -180,7 +266,10 @@ async function renderCourse(courseId) {
     </div>` : ''}`;
 
   document.getElementById('saveNotes').onclick = async () => {
-    await q(db.from('courses').update({ user_notes: document.getElementById('notes').value || null }).eq('course_id', courseId));
+    await q(db.from('course_notes').upsert(
+      { course_id: courseId, notes: document.getElementById('notes').value || null, updated_at: new Date().toISOString() },
+      { onConflict: 'user_id,course_id' },
+    ));
     toast('Notes saved');
   };
   if (!hasHoles) return;
@@ -629,4 +718,18 @@ async function renderBag() {
   };
 }
 
+// ---------- startup ----------
+
+const { data: { session } } = await db.auth.getSession();
+user = session?.user ?? null;
+showAccount();
 route();
+
+db.auth.onAuthStateChange((event, newSession) => {
+  const before = user?.id;
+  user = newSession?.user ?? null;
+  showAccount();
+  // Defer: Supabase warns against awaiting its own calls inside this callback.
+  if (event === 'PASSWORD_RECOVERY') setTimeout(renderNewPassword, 0);
+  else if (user?.id !== before) setTimeout(route, 0);
+});

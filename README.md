@@ -4,6 +4,9 @@ A mobile-first web app for planning which discs to bring to a course, scoring a
 round hole by hole, and reviewing scoring stats over time. Data lives in a
 Supabase (Postgres) database.
 
+Anyone can create an account (email and password). A new account starts with an
+empty bag and no rounds; everyone shares the same course and hole data.
+
 ## Features
 
 | Tab | What it does |
@@ -42,10 +45,18 @@ Added since the writeup:
   have hole-by-hole data yet.
 - `discs.glide`, `discs.turn`, `discs.fade`: the rest of each disc's flight
   numbers.
+- `rounds.user_id` and `discs.user_id`: the account that owns the row. Both
+  default to the signed-in user.
+- `course_notes`: each person's private notes on a course. `courses.user_notes`
+  is now shared course info.
 
 The app reads its stats from four views defined in
 [`supabase/views.sql`](supabase/views.sql). They calculate everything from
 `hole_scores` and `holes` when queried, so no totals are stored.
 
-Row Level Security is on for every table, with policies that let anyone read
-and write. There's no login, so anyone with the site can change the data.
+Row Level Security is on for every table:
+
+- **courses, holes**: anyone can read; nobody can change them from the app.
+- **rounds, discs, course_notes**: only the owner can read or change them.
+- **hole_scores, round_discs**: allowed only when the round (and, for
+  `round_discs`, the disc) belongs to the signed-in user.
