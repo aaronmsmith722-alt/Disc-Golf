@@ -492,11 +492,8 @@ async function deleteRound(id) {
 async function renderStats(sub, roundId) {
   if (sub === 'round' && roundId) return renderRound(Number(roundId));
 
-  const [rounds, rates] = await Promise.all([
-    q(db.from('round_summary').select('*').order('round_date', { ascending: false }).order('round_id', { ascending: false })),
-    q(db.from('round_scoring').select('*')),
-  ]);
-  const ratesByRound = new Map(rates.map((r) => [r.round_id, r]));
+  const rounds = await q(db.from('round_summary').select('*')
+    .order('round_date', { ascending: false }).order('round_id', { ascending: false }));
   const played = rounds.filter((r) => r.holes_played > 0);
   // Rounds started but never scored don't count toward stats, but still need to be reachable to resume or delete.
   const unscored = rounds.filter((r) => r.holes_played === 0);
@@ -545,59 +542,79 @@ async function renderStats(sub, roundId) {
     if (saved.last) windowSel.value = saved.last;
   } catch { /* storage blocked */ }
 
-  const draw = () => {
+  // The database does the math: these requests ask PostgREST for avg/min/sum/count,
+  // which it turns into SQL aggregates (they show up in Supabase's Query Performance).
+  const scope = (query, courseId, ids) => {
+    if (ids) query = query.in('round_id', ids);       // "last N": only the rounds in the window
+    else if (courseId) query = query.eq('course_id', courseId);
+    return query;
+  };
+  let drawId = 0;
+  const draw = async () => {
+    const mine = ++drawId; // ignore results from an earlier filter change that finish late
     const courseId = Number(courseSel.value) || null;
     const last = Number(windowSel.value) || null;
     try { localStorage.setItem('statsFilters', JSON.stringify({ course: courseSel.value, last: windowSel.value })); } catch { /* storage blocked */ }
     // played is newest first, so the last N rounds are the first N.
     const ofCourse = courseId ? played.filter((r) => r.course_id === courseId) : played;
     const rs = last ? ofCourse.slice(0, last) : ofCourse;
-    // Averages only use complete rounds so a 10-hole round doesn't look like a great score.
-    const full = rs.filter((r) => r.holes_played === r.course_holes);
-    const avgToPar = full.length ? full.reduce((s, r) => s + r.score_to_par, 0) / full.length : null;
-    const best = full.reduce((b, r) => (!b || r.score_to_par < b.score_to_par ? r : b), null);
+    const ids = last ? rs.map((r) => r.round_id) : null;
+    const full = rs.filter((r) => r.is_complete);
 
-    const rr = rs.map((r) => ratesByRound.get(r.round_id)).filter(Boolean)
-      .reduce((a, r) => {
-        for (const k of ['holes_played', 'eagles', 'birdies', 'pars', 'bogeys', 'doubles']) a[k] += r[k];
-        return a;
-      }, { holes_played: 0, eagles: 0, birdies: 0, pars: 0, bogeys: 0, doubles: 0 });
+    body.style.opacity = '.5';
+    const [[totals], [rr], perCourse] = await Promise.all([
+      // Averages and best round use complete rounds only, so a 10-hole round doesn't look like a great score.
+      q(scope(db.from('round_summary')
+        .select('full_rounds:count(), avg_strokes:strokes.avg(), avg_to_par:score_to_par.avg(), best:score_to_par.min()')
+        .eq('is_complete', true), courseId, ids)),
+      q(scope(db.from('round_scoring')
+        .select('holes_played:holes_played.sum(), eagles:eagles.sum(), birdies:birdies.sum(), pars:pars.sum(), bogeys:bogeys.sum(), doubles:doubles.sum()'),
+        courseId, ids)),
+      // Grouped by course: PostgREST adds GROUP BY course_id, course_name
+      courseId ? [] : q(scope(db.from('round_summary')
+        .select('course_id, course_name, rounds:count(), avg_strokes:strokes.avg(), avg_to_par:score_to_par.avg(), best:score_to_par.min()')
+        .eq('is_complete', true), null, ids)),
+    ]);
+    if (mine !== drawId) return;
+    body.style.opacity = '';
+
+    const avgToPar = totals?.full_rounds ? Number(totals.avg_to_par) : null;
+    const best = totals?.full_rounds ? totals.best : null;
+    const holesScored = rr?.holes_played ?? 0;
     const rateRow = (label, n, cls) => `
       <div class="rate"><span>${label}</span>
-        <div class="track"><div class="fill ${cls}" style="width:${pct(n, rr.holes_played)}%"></div></div>
-        <b style="text-align:right">${pct(n, rr.holes_played)}%</b></div>`;
+        <div class="track"><div class="fill ${cls}" style="width:${pct(n ?? 0, holesScored)}%"></div></div>
+        <b style="text-align:right">${pct(n ?? 0, holesScored)}%</b></div>`;
 
-    const perCourse = courseId ? '' : coursesPlayed.map(([id, name]) => {
-      const f = full.filter((r) => r.course_id === id);
-      if (!f.length) return '';
-      const avg = f.reduce((s, r) => s + r.strokes, 0) / f.length;
-      const avgP = f.reduce((s, r) => s + r.score_to_par, 0) / f.length;
-      const b = Math.min(...f.map((r) => r.score_to_par));
-      return `<tr><td style="text-align:left">${esc(name)}</td><td>${f.length}</td><td>${avg.toFixed(1)}</td>
-        <td class="${parClass(avgP)}">${fmtPar(+avgP.toFixed(1))}</td><td class="${parClass(b)}">${fmtPar(b)}</td></tr>`;
-    }).join('');
+    const perCourseRows = perCourse
+      .sort((a, b) => a.course_name.localeCompare(b.course_name))
+      .map((c) => {
+        const avgP = Number(c.avg_to_par);
+        return `<tr><td style="text-align:left">${esc(c.course_name)}</td><td>${c.rounds}</td><td>${Number(c.avg_strokes).toFixed(1)}</td>
+          <td class="${parClass(avgP)}">${fmtPar(+avgP.toFixed(1))}</td><td class="${parClass(c.best)}">${fmtPar(c.best)}</td></tr>`;
+      }).join('');
 
     body.innerHTML = `
       <div class="metrics">
         <div class="metric"><b>${rs.length}</b><span>${last && rs.length === last ? `last ${last} rounds` : 'rounds'}</span></div>
         <div class="metric"><b class="to-par ${avgToPar == null ? '' : parClass(avgToPar)}">${avgToPar == null ? '–' : fmtPar(+avgToPar.toFixed(1))}</b><span>avg to par</span></div>
-        <div class="metric"><b class="to-par ${best ? parClass(best.score_to_par) : ''}">${best ? fmtPar(best.score_to_par) : '–'}</b><span>best round</span></div>
+        <div class="metric"><b class="to-par ${best == null ? '' : parClass(best)}">${best == null ? '–' : fmtPar(best)}</b><span>best round</span></div>
       </div>
 
       <div class="card">
-        <h3>Scoring rates <span class="muted small">(${rr.holes_played} holes)</span></h3>
-        ${rateRow('Eagle+', rr.eagles, 'c-eagle')}
-        ${rateRow('Birdie', rr.birdies, 'c-birdie')}
-        ${rateRow('Par', rr.pars, 'c-par')}
-        ${rateRow('Bogey', rr.bogeys, 'c-bogey')}
-        ${rateRow('Double+', rr.doubles, 'c-double')}
+        <h3>Scoring rates <span class="muted small">(${holesScored} holes)</span></h3>
+        ${rateRow('Eagle+', rr?.eagles, 'c-eagle')}
+        ${rateRow('Birdie', rr?.birdies, 'c-birdie')}
+        ${rateRow('Par', rr?.pars, 'c-par')}
+        ${rateRow('Bogey', rr?.bogeys, 'c-bogey')}
+        ${rateRow('Double+', rr?.doubles, 'c-double')}
       </div>
 
       ${full.length >= 2 ? `<div class="card"><h3>Trend <span class="muted small">(score to par, ${full.length > 50 ? 'last 50' : full.length} full rounds)</span></h3>${trendChart(full.slice(0, 50).reverse())}</div>` : ''}
 
-      ${perCourse ? `<div class="card"><h3>By course <span class="muted small">(full rounds)</span></h3>
+      ${perCourseRows ? `<div class="card"><h3>By course <span class="muted small">(full rounds)</span></h3>
         <table class="scorecard"><thead><tr><th style="text-align:left">Course</th><th>Rds</th><th>Avg</th><th>±Par</th><th>Best</th></tr></thead>
-        <tbody>${perCourse}</tbody></table></div>` : ''}
+        <tbody>${perCourseRows}</tbody></table></div>` : ''}
 
       <div class="card"><h3>Rounds</h3><ul class="list">
         ${rs.map((r) => `

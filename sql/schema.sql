@@ -179,14 +179,15 @@ from public.courses c
 left join public.holes h on h.course_id = c.course_id
 group by c.course_id;
 
--- One row per round with its totals
+-- One row per round with its totals; is_complete is true when every hole on the course was scored
 create view public.round_summary with (security_invoker = true) as
 select r.round_id, r.course_id, c.course_name, r.round_date, r.round_notes,
        (select count(*) from public.holes h2 where h2.course_id = r.course_id)::int as course_holes,
        count(hs.hole_score_id)::int              as holes_played,
        coalesce(sum(hs.strokes), 0)::int         as strokes,
        coalesce(sum(h.par), 0)::int              as par,
-       coalesce(sum(hs.strokes - h.par), 0)::int as score_to_par
+       coalesce(sum(hs.strokes - h.par), 0)::int as score_to_par,
+       count(hs.hole_score_id) = (select count(*) from public.holes h3 where h3.course_id = r.course_id) as is_complete
 from public.rounds r
 join public.courses c on c.course_id = r.course_id
 left join public.hole_scores hs on hs.round_id = r.round_id
@@ -213,5 +214,10 @@ select hs.round_id, hs.course_id,
 from public.hole_scores hs
 join public.holes h on h.hole_id = hs.hole_id
 group by hs.round_id, hs.course_id;
+
+-- Let the app ask the API for avg / sum / min / count. PostgREST turns those requests
+-- into SQL aggregates, so the Stats tab's averages are calculated by the database.
+alter role authenticator set pgrst.db_aggregates_enabled = 'true';
+notify pgrst, 'reload config';
 
 commit;
