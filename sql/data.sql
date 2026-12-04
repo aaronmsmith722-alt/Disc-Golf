@@ -3,7 +3,7 @@
 --
 -- Run after schema.sql. Everything here is real:
 --   * courses: the 99 Utah courses in the PDGA course directory
---   * holes: par and distance from PDGA tournament layouts and UDisc
+--   * holes: par and distance for 38 courses, from PDGA tournament layouts and UDisc
 --   * disc_models: published flight numbers from each manufacturer
 --   * rounds and hole_scores: my own rounds, imported from my UDisc export
 --
@@ -22,7 +22,7 @@ begin;
 insert into public.courses (course_id, course_name, city, year_established, holes_count) overriding system value values
   (1, 'Allen Howell Disc Golf Course', 'Ephraim', 2014, 18),
   (2, 'Art Dye Disc Golf Park', 'American Fork', 2006, 18),
-  (3, 'Bandits Cove', 'Hyrum', 2023, 16),
+  (3, 'Bandits Cove', 'Hyrum', 2023, 18),
   (4, 'Base Camp Adventure Disc Golf Course', 'Moab', 2004, 18),
   (5, 'Beacon Hill Park Disc Golf', 'Highland', 2013, 18),
   (6, 'Beaver Mountain', 'Garden City', 2021, 18),
@@ -101,7 +101,7 @@ insert into public.courses (course_id, course_name, city, year_established, hole
   (79, 'The Birdie', 'Woodland Hills', 2015, 9),
   (80, 'The Canyons Resort', 'Park City', 2006, 18),
   (81, 'The Fort Buenaventura', 'Ogden', 2018, 18),
-  (82, 'The Fort Miles Goodyear', 'Ogden', 2017, 9),
+  (82, 'The Fort Miles Goodyear', 'Ogden', 2017, 18),
   (83, 'The Observatory Park Disc Golf Course', 'Ogden', 2020, 19),
   (84, 'The Portal at Rose Park Golf Course', 'Salt Lake City', 2018, 18),
   (85, 'The Wasatch Wunder', 'Midway', 2022, 18),
@@ -120,7 +120,7 @@ insert into public.courses (course_id, course_name, city, year_established, hole
   (98, 'Valley Regional Park Disc Golf Course', 'Salt Lake City', 2002, 18),
   (99, 'Weber State Disc Golf Course', 'Ogden', 2017, 9);
 
--- 154 holes on the 10 courses I play
+-- 154 holes on the 10 courses I play (PDGA tournament layouts and my UDisc screenshots)
 -- Art Dye Disc Golf Park
 insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
   (1, 2, 1, 3, 275), (2, 2, 2, 3, 404), (3, 2, 3, 3, 324),
@@ -194,6 +194,227 @@ insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) o
   (149, 8, 4, 3, 385), (150, 8, 5, 3, 327), (151, 8, 9, 4, 502),
   (152, 8, 6, 3, 271), (153, 8, 7, 3, 259), (154, 8, 8, 4, 453);
 
+-- 489 more holes on 28 courses, from PDGA tournament layouts
+-- Bandits Cove (PDGA layout: B Pool Fridays, 2026-11-13)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (155, 3, 1, 4, 352), (156, 3, 2, 3, 343), (157, 3, 3, 3, 300),
+  (158, 3, 4, 3, 215), (159, 3, 5, 3, 223), (160, 3, 6, 4, 337),
+  (161, 3, 7, 3, 225), (162, 3, 8, 4, 427), (163, 3, 9, 4, 364),
+  (164, 3, 10, 3, 202), (165, 3, 11, 3, 224), (166, 3, 12, 4, 369),
+  (167, 3, 13, 3, 281), (168, 3, 14, 4, 347), (169, 3, 15, 3, 272),
+  (170, 3, 16, 3, 273), (171, 3, 17, 4, 439), (172, 3, 18, 3, 278);
+-- Beacon Hill Park Disc Golf (PDGA layout: 2025 CMAS FLX, 2025-12-20)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (173, 5, 1, 3, 293), (174, 5, 2, 3, 345), (175, 5, 3, 3, 310),
+  (176, 5, 4, 3, 424), (177, 5, 5, 4, 500), (178, 5, 6, 3, 236),
+  (179, 5, 7, 3, 216), (180, 5, 8, 3, 360), (181, 5, 9, 3, 300),
+  (182, 5, 10, 3, 227), (183, 5, 11, 3, 285), (184, 5, 12, 3, 325),
+  (185, 5, 13, 3, 178), (186, 5, 14, 3, 191), (187, 5, 15, 3, 249),
+  (188, 5, 16, 3, 183), (189, 5, 17, 3, 256), (190, 5, 18, 3, 200);
+-- Beaver Mountain (PDGA layout: Beaver Mountain Open VI Layout 1, 2026-09-05)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (191, 6, 1, 3, 298), (192, 6, 2, 4, 397), (193, 6, 3, 3, 326),
+  (194, 6, 4, 3, 236), (195, 6, 5, 3, 260), (196, 6, 6, 3, 156),
+  (197, 6, 7, 3, 323), (198, 6, 8, 3, 326), (199, 6, 9, 3, 428),
+  (200, 6, 10, 3, 420), (201, 6, 11, 3, 231), (202, 6, 12, 3, 172),
+  (203, 6, 13, 3, 249), (204, 6, 14, 3, 247), (205, 6, 15, 3, 299),
+  (206, 6, 16, 4, 472), (207, 6, 17, 4, 532), (208, 6, 18, 4, 485);
+-- Beaverwood Disc Golf Course (PDGA layout: Beaverwood Main Layout, 2025-02-15)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (209, 7, 1, 3, 239), (210, 7, 2, 3, 172), (211, 7, 3, 3, 185),
+  (212, 7, 4, 3, 407), (213, 7, 5, 3, 390), (214, 7, 6, 3, 276),
+  (215, 7, 7, 4, 582), (216, 7, 8, 3, 319), (217, 7, 9, 3, 226),
+  (218, 7, 10, 3, 471), (219, 7, 11, 3, 284), (220, 7, 12, 4, 455),
+  (221, 7, 13, 3, 251), (222, 7, 14, 4, 494), (223, 7, 15, 3, 369),
+  (224, 7, 16, 3, 461), (225, 7, 17, 3, 277), (226, 7, 18, 3, 242);
+-- Bingham Creek (PDGA layout: A-Pool, 2025-04-22)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (227, 9, 1, 3, 400), (228, 9, 2, 3, 350), (229, 9, 3, 4, 510),
+  (230, 9, 4, 3, 280), (231, 9, 5, 3, 220), (232, 9, 6, 3, 235),
+  (233, 9, 7, 3, 435), (234, 9, 8, 3, 320), (235, 9, 9, 3, 280),
+  (236, 9, 10, 3, 215), (237, 9, 11, 3, 390), (238, 9, 12, 4, 540),
+  (239, 9, 13, 3, 390), (240, 9, 14, 4, 580), (241, 9, 15, 3, 200),
+  (242, 9, 16, 4, 535), (243, 9, 17, 3, 255), (244, 9, 18, 3, 325);
+-- Cache County Fairgrounds (PDGA layout: Cache Valley Classic 2021, 2022-05-07)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (245, 14, 1, 3, 328), (246, 14, 2, 3, 240), (247, 14, 3, 3, 183),
+  (248, 14, 4, 4, 698), (249, 14, 5, 3, 473), (250, 14, 6, 3, 333),
+  (251, 14, 7, 5, 1078), (252, 14, 8, 3, 379), (253, 14, 9, 3, 324),
+  (254, 14, 10, 3, 278), (255, 14, 11, 3, 388), (256, 14, 12, 3, 283),
+  (257, 14, 13, 4, 620), (258, 14, 14, 3, 427), (259, 14, 15, 3, 395),
+  (260, 14, 16, 3, 454), (261, 14, 17, 3, 302), (262, 14, 18, 4, 462);
+-- Creekside Park (PDGA layout: The Sand Slot @Creekside, 2026-04-11)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (263, 17, 1, 3, 474), (264, 17, 2, 3, 252), (265, 17, 3, 3, 324),
+  (266, 17, 4, 3, 249), (267, 17, 5, 3, 311), (268, 17, 6, 3, 260),
+  (269, 17, 7, 3, 320), (270, 17, 8, 3, 310), (271, 17, 9, 3, 276),
+  (272, 17, 10, 3, 383), (273, 17, 11, 3, 386), (274, 17, 12, 3, 341),
+  (275, 17, 13, 3, 368), (276, 17, 14, 3, 270), (277, 17, 15, 3, 225),
+  (278, 17, 16, 3, 277), (279, 17, 17, 3, 415), (280, 17, 18, 3, 353);
+-- Dow James Disc Golf Course (PDGA layout: Normal Course, 2025-04-23)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (281, 20, 1, 3, 155), (282, 20, 2, 3, 375), (283, 20, 3, 3, 300),
+  (284, 20, 4, 3, 330), (285, 20, 5, 3, 350), (286, 20, 6, 3, 150),
+  (287, 20, 7, 3, 240), (288, 20, 8, 3, 210), (289, 20, 9, 3, 330),
+  (290, 20, 10, 3, 260), (291, 20, 11, 3, 265), (292, 20, 12, 3, 320),
+  (293, 20, 13, 3, 370), (294, 20, 14, 3, 180), (295, 20, 15, 4, 440),
+  (296, 20, 16, 3, 325), (297, 20, 17, 3, 222), (298, 20, 18, 3, 210);
+-- Dragonfly (PDGA layout: Blues, 2025-02-15)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (299, 21, 1, 3, 385), (300, 21, 2, 4, 473), (301, 21, 3, 3, 260),
+  (302, 21, 4, 3, 373), (303, 21, 5, 3, 261), (304, 21, 6, 4, 376),
+  (305, 21, 7, 3, 225), (306, 21, 8, 3, 277), (307, 21, 9, 3, 269),
+  (308, 21, 10, 3, 249), (309, 21, 11, 3, 242), (310, 21, 12, 3, 278),
+  (311, 21, 13, 3, 325), (312, 21, 14, 3, 345), (313, 21, 15, 3, 328),
+  (314, 21, 16, 3, 311), (315, 21, 17, 3, 314), (316, 21, 18, 4, 640);
+-- Dry Creek Trail Park (PDGA layout: Blue Teepads, 2025-06-29)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (317, 22, 1, 3, 224), (318, 22, 2, 4, 445), (319, 22, 3, 3, 209),
+  (320, 22, 4, 4, 421), (321, 22, 5, 3, 286), (322, 22, 6, 3, 211),
+  (323, 22, 7, 3, 214), (324, 22, 8, 3, 260), (325, 22, 9, 3, 286),
+  (326, 22, 10, 2, 139), (327, 22, 11, 3, 180), (328, 22, 12, 3, 203);
+-- Grandpa's Pond Disc Golf Course (PDGA layout: Recreational Layout (FA2 MA3 FA3 MJ18 FJ18) , 2023-10-07)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (329, 30, 1, 3, 291), (330, 30, 2, 3, 287), (331, 30, 3, 3, 442),
+  (332, 30, 4, 3, 256), (333, 30, 5, 4, 527), (334, 30, 6, 3, 431),
+  (335, 30, 7, 3, 349), (336, 30, 8, 3, 228), (337, 30, 9, 3, 227),
+  (338, 30, 10, 3, 313), (339, 30, 11, 3, 192), (340, 30, 12, 3, 241),
+  (341, 30, 13, 3, 453), (342, 30, 14, 4, 557), (343, 30, 15, 3, 174),
+  (344, 30, 16, 3, 305), (345, 30, 17, 3, 395), (346, 30, 18, 3, 295);
+-- Ironside Disc Golf Course (PDGA layout: Ironpeaks Layout, 2020-11-04)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (347, 35, 1, 3, 312), (348, 35, 2, 4, 503), (349, 35, 3, 3, 299),
+  (350, 35, 4, 3, 236), (351, 35, 5, 3, 277), (352, 35, 6, 4, 490),
+  (353, 35, 7, 3, 266), (354, 35, 8, 3, 335), (355, 35, 9, 4, 531),
+  (356, 35, 10, 3, 372), (357, 35, 11, 4, 651), (358, 35, 12, 3, 222),
+  (359, 35, 13, 3, 308), (360, 35, 14, 4, 669), (361, 35, 15, 3, 276),
+  (362, 35, 16, 3, 288), (363, 35, 17, 3, 377), (364, 35, 18, 3, 299);
+-- Mulligans Creekside Golf Center (PDGA layout: Mulligans MPO, 2021-06-26)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (365, 43, 1, 4, 711), (366, 43, 2, 3, 369), (367, 43, 3, 3, 402),
+  (368, 43, 4, 3, 453), (369, 43, 5, 4, 696), (370, 43, 6, 3, 261),
+  (371, 43, 7, 3, 546), (372, 43, 8, 3, 375), (373, 43, 9, 4, 797),
+  (374, 43, 10, 3, 285), (375, 43, 11, 3, 363), (376, 43, 12, 3, 336),
+  (377, 43, 13, 3, 530), (378, 43, 14, 3, 258), (379, 43, 15, 4, 651),
+  (380, 43, 16, 3, 376), (381, 43, 17, 3, 373), (382, 43, 18, 3, 207);
+-- Parowan Canyon (PDGA layout: North & South Course, 2024-07-24)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (383, 49, 1, 3, 226), (384, 49, 2, 3, 205), (385, 49, 3, 3, 283),
+  (386, 49, 4, 3, 137), (387, 49, 5, 3, 242), (388, 49, 6, 3, 177),
+  (389, 49, 7, 3, 216), (390, 49, 8, 3, 122), (391, 49, 9, 3, 161),
+  (392, 49, 10, 3, 204), (393, 49, 11, 3, 250), (394, 49, 12, 4, 543),
+  (395, 49, 13, 3, 254), (396, 49, 14, 3, 179), (397, 49, 15, 3, 358),
+  (398, 49, 16, 3, 270), (399, 49, 17, 3, 223), (400, 49, 18, 3, 388),
+  (401, 49, 19, 3, 200), (402, 49, 20, 4, 570), (403, 49, 21, 3, 245),
+  (404, 49, 22, 3, 340), (405, 49, 23, 3, 303), (406, 49, 24, 3, 187),
+  (407, 49, 25, 3, 233), (408, 49, 26, 3, 272), (409, 49, 27, 3, 378);
+-- Pine View Park (PDGA layout: Main, 2023-05-16)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (410, 52, 1, 3, 230), (411, 52, 2, 3, 407), (412, 52, 3, 3, 285),
+  (413, 52, 4, 3, 290), (414, 52, 5, 3, 262), (415, 52, 6, 3, 341),
+  (416, 52, 7, 3, 264), (417, 52, 8, 3, 285), (418, 52, 9, 3, 365),
+  (419, 52, 10, 3, 316), (420, 52, 11, 3, 217), (421, 52, 12, 3, 208),
+  (422, 52, 13, 3, 228), (423, 52, 14, 3, 404), (424, 52, 15, 3, 274),
+  (425, 52, 16, 3, 404), (426, 52, 17, 3, 419), (427, 52, 18, 3, 270);
+-- Quail Creek State Park (PDGA layout: Quail Creek Long 7, 2026-08-04)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (428, 53, 1, 3, 241), (429, 53, 2, 3, 234), (430, 53, 3, 3, 288),
+  (431, 53, 4, 3, 216), (432, 53, 5, 3, 325), (433, 53, 6, 3, 227),
+  (434, 53, 7, 4, 597), (435, 53, 8, 3, 241), (436, 53, 9, 3, 319);
+-- River Bottoms Disc Golf Course (PDGA layout: Salt Lake Open - C-Pool, 2026-05-03)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (437, 55, 1, 3, 306), (438, 55, 2, 5, 543), (439, 55, 3, 3, 282),
+  (440, 55, 4, 4, 360), (441, 55, 5, 3, 280), (442, 55, 6, 4, 391),
+  (443, 55, 7, 4, 400), (444, 55, 8, 3, 340), (445, 55, 9, 3, 203),
+  (446, 55, 10, 3, 294), (447, 55, 11, 3, 220), (448, 55, 12, 3, 293),
+  (449, 55, 13, 3, 340), (450, 55, 14, 3, 244), (451, 55, 15, 3, 173),
+  (452, 55, 16, 4, 352), (453, 55, 17, 3, 294), (454, 55, 18, 3, 259);
+-- Roots Disc Golf Course (PDGA layout: Roots League Layout Rd1, 2026-09-03)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (455, 60, 1, 3, 345), (456, 60, 2, 3, 247), (457, 60, 3, 3, 235),
+  (458, 60, 4, 3, 220), (459, 60, 5, 3, 345), (460, 60, 6, 3, 325),
+  (461, 60, 7, 3, 269), (462, 60, 8, 3, 256), (463, 60, 9, 3, 401),
+  (464, 60, 10, 3, 226), (465, 60, 11, 3, 496), (466, 60, 12, 3, 332),
+  (467, 60, 13, 3, 288), (468, 60, 14, 3, 262), (469, 60, 15, 3, 194),
+  (470, 60, 16, 3, 270), (471, 60, 17, 3, 264), (472, 60, 18, 3, 435);
+-- Schneiter's Bluff - Back (PDGA layout: Yikun Discs Back Course, 2021-07-17)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (473, 65, 1, 4, 620), (474, 65, 2, 3, 377), (475, 65, 3, 3, 364),
+  (476, 65, 4, 3, 397), (477, 65, 5, 3, 354), (478, 65, 6, 3, 318),
+  (479, 65, 7, 3, 341), (480, 65, 8, 5, 971), (481, 65, 9, 3, 492),
+  (482, 65, 10, 3, 325), (483, 65, 11, 3, 279), (484, 65, 12, 3, 351),
+  (485, 65, 13, 4, 705), (486, 65, 14, 4, 554), (487, 65, 15, 3, 387),
+  (488, 65, 16, 3, 325), (489, 65, 17, 3, 367), (490, 65, 18, 4, 804);
+-- Schneiter's Bluff - Front (PDGA layout: Front Course, 2023-06-05)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (491, 66, 1, 3, 398), (492, 66, 2, 4, 704), (493, 66, 3, 4, 712),
+  (494, 66, 4, 3, 384), (495, 66, 5, 3, 354), (496, 66, 6, 3, 318),
+  (497, 66, 7, 3, 365), (498, 66, 8, 3, 280), (499, 66, 9, 3, 334),
+  (500, 66, 10, 4, 706), (501, 66, 11, 4, 738), (502, 66, 12, 3, 260),
+  (503, 66, 13, 3, 369), (504, 66, 14, 3, 321), (505, 66, 15, 3, 316),
+  (506, 66, 16, 4, 630), (507, 66, 17, 3, 252), (508, 66, 18, 3, 334);
+-- The Arena (PDGA layout: Ace/Off @ The Arena, 2026-03-25)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (509, 78, 1, 3, 430), (510, 78, 2, 4, 758), (511, 78, 3, 3, 324),
+  (512, 78, 4, 3, 226), (513, 78, 5, 3, 326), (514, 78, 6, 5, 655),
+  (515, 78, 7, 3, 327), (516, 78, 8, 4, 555), (517, 78, 9, 3, 306),
+  (518, 78, 10, 3, 384), (519, 78, 11, 3, 240), (520, 78, 12, 4, 652),
+  (521, 78, 13, 3, 300), (522, 78, 14, 3, 371), (523, 78, 15, 4, 565),
+  (524, 78, 16, 3, 410), (525, 78, 17, 4, 645), (526, 78, 18, 4, 606);
+-- The Fort Miles Goodyear (PDGA layout: 2022 Utah State Championships - Presented by MVP Disc Sports, 2022-10-16)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (527, 82, 1, 3, 249), (528, 82, 2, 4, 634), (529, 82, 3, 3, 200),
+  (530, 82, 4, 3, 381), (531, 82, 5, 3, 206), (532, 82, 6, 3, 245),
+  (533, 82, 7, 3, 456), (534, 82, 8, 3, 417), (535, 82, 9, 4, 549),
+  (536, 82, 10, 4, 461), (537, 82, 11, 3, 279), (538, 82, 12, 3, 289),
+  (539, 82, 13, 3, 366), (540, 82, 14, 3, 357), (541, 82, 15, 3, 383),
+  (542, 82, 16, 3, 288), (543, 82, 17, 3, 173), (544, 82, 18, 3, 247);
+-- The Wasatch Wunder (PDGA layout: Blue Layout (B Pool), 2024-09-27)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (545, 85, 1, 3, 226), (546, 85, 2, 3, 188), (547, 85, 3, 3, 193),
+  (548, 85, 4, 5, 545), (549, 85, 5, 3, 290), (550, 85, 6, 3, 333),
+  (551, 85, 7, 3, 237), (552, 85, 8, 3, 420), (553, 85, 9, 4, 518),
+  (554, 85, 10, 3, 140), (555, 85, 11, 3, 265), (556, 85, 12, 3, 243),
+  (557, 85, 13, 4, 352), (558, 85, 14, 3, 168), (559, 85, 15, 3, 236),
+  (560, 85, 16, 3, 258), (561, 85, 17, 4, 280), (562, 85, 18, 3, 279);
+-- Three Peaks Disc Golf Course (PDGA layout: Three Peaks Intermediate Layout, 2020-07-25)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (563, 86, 1, 3, 356), (564, 86, 2, 4, 558), (565, 86, 3, 3, 217),
+  (566, 86, 4, 3, 296), (567, 86, 5, 4, 533), (568, 86, 6, 3, 291),
+  (569, 86, 7, 3, 337), (570, 86, 8, 3, 408), (571, 86, 9, 3, 299),
+  (572, 86, 10, 4, 520), (573, 86, 11, 3, 323), (574, 86, 12, 3, 333),
+  (575, 86, 13, 3, 354), (576, 86, 14, 4, 615), (577, 86, 15, 5, 617),
+  (578, 86, 16, 3, 295), (579, 86, 17, 3, 311), (580, 86, 18, 3, 437);
+-- Thunderbird Gardens Disc Golf Course (PDGA layout: Iron Legion, 2023-11-01)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (581, 87, 1, 3, 310), (582, 87, 2, 3, 228), (583, 87, 3, 3, 239),
+  (584, 87, 4, 3, 237), (585, 87, 5, 3, 190), (586, 87, 6, 3, 221),
+  (587, 87, 7, 3, 170), (588, 87, 8, 3, 199), (589, 87, 9, 3, 317),
+  (590, 87, 10, 3, 200), (591, 87, 11, 3, 221), (592, 87, 12, 3, 203),
+  (593, 87, 13, 3, 201), (594, 87, 14, 3, 236), (595, 87, 15, 4, 415),
+  (596, 87, 16, 3, 289), (597, 87, 17, 3, 301), (598, 87, 18, 4, 548);
+-- Trailside Park (PDGA layout: Default Layout, 2019-06-08)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (599, 89, 1, 3, 258), (600, 89, 2, 3, 276), (601, 89, 3, 3, 288),
+  (602, 89, 4, 3, 490), (603, 89, 5, 3, 290), (604, 89, 6, 3, 181),
+  (605, 89, 7, 3, 237), (606, 89, 8, 4, 565), (607, 89, 9, 3, 328);
+-- Urban Forest at Spanish Fork (PDGA layout: Islands, 2025-04-22)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (608, 91, 1, 3, 341), (609, 91, 2, 3, 291), (610, 91, 3, 3, 303),
+  (611, 91, 4, 3, 269), (612, 91, 5, 4, 486), (613, 91, 6, 3, 441),
+  (614, 91, 7, 3, 310), (615, 91, 8, 3, 262), (616, 91, 9, 3, 237),
+  (617, 91, 10, 3, 301), (618, 91, 11, 3, 169), (619, 91, 12, 3, 288),
+  (620, 91, 13, 3, 330), (621, 91, 14, 3, 340), (622, 91, 15, 3, 244),
+  (623, 91, 16, 3, 344), (624, 91, 17, 3, 285), (625, 91, 18, 3, 238);
+-- Valley Regional Park Disc Golf Course (PDGA layout: Valley Regional, Regular tees, NO ISLANDS, 2025-06-26)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (626, 98, 1, 3, 333), (627, 98, 2, 3, 273), (628, 98, 3, 3, 264),
+  (629, 98, 4, 3, 279), (630, 98, 5, 3, 312), (631, 98, 6, 3, 296),
+  (632, 98, 7, 3, 263), (633, 98, 8, 3, 294), (634, 98, 9, 3, 273),
+  (635, 98, 10, 3, 193), (636, 98, 11, 3, 208), (637, 98, 12, 3, 188),
+  (638, 98, 13, 3, 274), (639, 98, 14, 3, 304), (640, 98, 15, 3, 335),
+  (641, 98, 16, 3, 266), (642, 98, 17, 3, 239), (643, 98, 18, 3, 218);
+
 -- 31 disc models (speed, glide, turn, fade)
 insert into public.disc_models (model_id, brand, model_name, category, speed, glide, turn, fade) overriding system value values
   (1, 'Discraft', 'Challenger', 'Putter', 2, 3, 0, 2),
@@ -250,7 +471,7 @@ insert into public.discs (disc_id, user_id, model_id) overriding system value va
   (6, (select id from owner), 3),  -- Discraft Luna
   (7, (select id from owner), 1);  -- Discraft Challenger
 
--- 36 rounds from my UDisc history
+-- 37 rounds: 36 from my UDisc history plus one logged in the app
 insert into public.rounds (round_id, user_id, course_id, round_date, round_notes) overriding system value values
   (1, (select id from owner), 37, '2025-07-21', 'UDisc: Main - Short Tees · started 17:12'),
   (2, (select id from owner), 95, '2025-07-25', 'UDisc: Main with Alt 13-15 · started 12:16'),
@@ -287,9 +508,10 @@ insert into public.rounds (round_id, user_id, course_id, round_date, round_notes
   (33, (select id from owner), 95, '2026-09-04', 'UDisc: Main with Alt 13-15 · started 09:21'),
   (34, (select id from owner), 95, '2026-09-08', 'UDisc: Main with Alt 13-15 · started 12:50'),
   (35, (select id from owner), 95, '2026-09-17', 'UDisc: Main with Alt 13-15 · started 11:30'),
-  (36, (select id from owner), 95, '2026-09-19', 'UDisc: Main with Alt 13-15 · started 13:00 · partial round (10 holes)');
+  (36, (select id from owner), 95, '2026-09-19', 'UDisc: Main with Alt 13-15 · started 13:00 · partial round (10 holes)'),
+  (37, (select id from owner), 58, '2026-11-18', null);
 
--- 614 hole scores (round_id, hole_id, course_id, strokes)
+-- 624 hole scores (round_id, hole_id, course_id, strokes)
 -- round 1: Jolley's Ranch Campground, 2025-07-21
 insert into public.hole_scores (hole_score_id, round_id, hole_id, course_id, strokes) overriding system value values
   (1, 1, 19, 37, 3), (2, 1, 20, 37, 3), (3, 1, 21, 37, 3), (4, 1, 22, 37, 3), (5, 1, 23, 37, 4), (6, 1, 24, 37, 4),
@@ -466,6 +688,11 @@ insert into public.hole_scores (hole_score_id, round_id, hole_id, course_id, str
 insert into public.hole_scores (hole_score_id, round_id, hole_id, course_id, strokes) overriding system value values
   (605, 36, 63, 95, 4), (606, 36, 64, 95, 3), (607, 36, 65, 95, 3), (608, 36, 66, 95, 3), (609, 36, 67, 95, 3), (610, 36, 68, 95, 3),
   (611, 36, 69, 95, 3), (612, 36, 70, 95, 3), (613, 36, 71, 95, 3), (614, 36, 72, 95, 4);
+
+-- round 37: Rock Canyon, 2026-11-18
+insert into public.hole_scores (hole_score_id, round_id, hole_id, course_id, strokes) overriding system value values
+  (615, 37, 136, 58, 4), (616, 37, 137, 58, 2), (617, 37, 138, 58, 3), (618, 37, 139, 58, 4), (619, 37, 140, 58, 4), (620, 37, 141, 58, 4),
+  (621, 37, 142, 58, 3), (622, 37, 143, 58, 5), (623, 37, 144, 58, 2), (624, 37, 145, 58, 2);
 
 -- Every disc in my bag was carried in every round
 insert into public.round_discs (round_id, disc_id)
