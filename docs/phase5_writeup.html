@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phase 5 Project Writeup</title>
+<style>
+  @page { size: Letter; margin: 0.9in 0.9in; }
+  body { font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; font-size: 11pt; line-height: 1.4; color: #000; margin: 0; }
+  h1 { font-size: 16pt; margin: 0 0 2pt; }
+  .sub { margin: 0 0 14pt; }
+  h2 { font-size: 12.5pt; margin: 16pt 0 5pt; }
+  p { margin: 0 0 8pt; }
+  ul { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 4pt; }
+  code { font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 9.5pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; font-size: 10pt; }
+  th, td { border: 1px solid #000; padding: 3pt 6pt; text-align: left; vertical-align: top; }
+  th { font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Disc Golf Bag Planner &amp; Score Tracker</h1>
+<p class="sub">ACC 556 Final Project &middot; Phase 5 Writeup &middot; [Your name]</p>
+
+<p><b>App:</b> https://aaronmsmith722-alt.github.io/Disc-Golf/ &nbsp;(create an account with any email and password; it works on a phone or laptop)<br>
+<b>SQL:</b> <code>schema.sql</code> (tables, constraints, security policies, views) and <code>data.sql</code> (all data)</p>
+
+<h2>1. Problem statement</h2>
+<p>Before a round I want to know what a course looks like, how long its holes are and how many go past 400 feet, so I pack the right discs. A course full of short, wooded holes needs mids and putters, not three distance drivers. During the round I want to log my score hole by hole on my phone, and afterward I want to see whether I'm actually improving.</p>
+<p>The apps I used before each did one piece. UDisc tracks scores but doesn't help plan a bag, and its CSV export is a flat sheet with columns <code>Hole1</code> through <code>Hole20</code>. A spreadsheet can't connect a course's holes to my scores and the discs I carried without copying the same data everywhere.</p>
+<p>Since Phase 1, the project grew in two ways. It now uses real data: 100 Utah courses, 41 of them with hole-by-hole par and distance (670 holes), and 37 of my own rounds (624 hole scores) imported from UDisc. And it supports accounts, so anyone can sign up and get their own private bag and rounds while sharing the course data.</p>
+
+<h2>2. Architecture overview</h2>
+<p>The app is a static website (HTML, CSS and JavaScript, with no build step) hosted on GitHub Pages, so it opens like an app on a phone. It talks to my Supabase Postgres database through Supabase's JavaScript library, which sends requests to Supabase's auto-generated REST API; Supabase turns each request into SQL. Supabase Auth handles sign-up and login, and Row Level Security policies on every table limit each person to their own discs, rounds, scores and notes, while courses, holes and disc models are shared. The database has eight tables (<code>courses</code>, <code>holes</code>, <code>disc_models</code>, <code>discs</code>, <code>rounds</code>, <code>hole_scores</code>, <code>round_discs</code>, <code>course_notes</code>). No totals are stored: views such as <code>round_summary</code> and <code>course_layout_stats</code> calculate score to par and hole-distance stats with joins and aggregates when queried, and the Stats tab asks the database for <code>AVG</code>, <code>MIN</code> and <code>COUNT</code> (with <code>GROUP BY</code> for the per-course table) rather than doing the math in the browser.</p>
+
+<table>
+  <tr><th style="width:24%">Feature</th><th>What it does</th></tr>
+  <tr><td>Plan (win condition)</td><td>Search any course. See its average, shortest and longest hole, par, total distance and a bar for every hole. A suggestion and a "copy last bag" button fill the disc checklist, then you start the round with that bag.</td></tr>
+  <tr><td>Play</td><td>Big +/&minus; buttons start at par; running total and score to par. Each hole saves as it's entered, so closing the app doesn't lose a round.</td></tr>
+  <tr><td>Stats</td><td>Average score to par, best round, birdie/par/bogey rates, trend chart, per-course averages and every scorecard, filterable by course and by last 5, 10, 20 or 50 rounds.</td></tr>
+  <tr><td>Bag</td><td>Pick discs from a shared list of 31 models with flight numbers, or add a model that isn't listed.</td></tr>
+</table>
+
+<h2>3. What I would do with another month</h2>
+<ul>
+  <li><b>Offline scoring.</b> Several courses I play are in canyons with weak signal. Scores should save on the phone first and upload when signal comes back.</li>
+  <li><b>More than one layout per course.</b> Each course has one set of holes. Art Dye's Gold tees make hole 6 a par 4, and my Jolley's Ranch round was on short tees, so a few of my scores are compared against a slightly different par than I played. A <code>layouts</code> table between courses and holes would fix this.</li>
+  <li><b>Hole data for the other 59 courses.</b> I would let signed-in users submit holes for a course, with a review step so bad data doesn't reach everyone.</li>
+  <li><b>Per-hole and per-disc stats.</b> My average on each hole (which holes cost me strokes) and how I score when I carry certain discs. The data for both is already in the database.</li>
+</ul>
+
+<h2>4. Something notable I learned</h2>
+<p>Normalization stopped being abstract when I imported my UDisc history. The export is the textbook "before" table: one row per player per round, a repeating group of <code>Hole1</code> to <code>Hole20</code> columns, a fake player named "Par" holding each hole's par, and stored totals that duplicate the hole columns. Turning it into <code>rounds</code> and <code>hole_scores</code> forced decisions the CSV had been hiding: a 0 meant "didn't play this hole," not a score; 47 rounds were at courses outside Utah with no matching course; and the same course appeared under different layout names. Because par now lives only in <code>holes</code>, every score to par is calculated from one source: if a hole's par is corrected, every past round reflects it automatically, with no stored total left behind to go stale.</p>
+
+<h2>5. Limitations</h2>
+<ul>
+  <li>Only 41 of the 100 courses have hole data, so only those can be scored. Most of it comes from PDGA tournament layouts, which can differ from everyday tees, and a few are from 2020&ndash;2021 events.</li>
+  <li>One layout per course (see section 3), so score to par is slightly off for rounds played on other tees.</li>
+  <li>No offline mode. Losing signal mid-round means waiting to save a hole.</li>
+  <li>Users can add disc models but not fix them, so a typo in a model needs me to correct it in the database.</li>
+  <li>The database is on Supabase's free plan, which pauses a project after about a week with no activity. A paused project has to be restored from the Supabase dashboard before the app works again.</li>
+</ul>
+
+</body>
+</html>
