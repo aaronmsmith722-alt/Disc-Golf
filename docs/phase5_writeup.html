@@ -56,7 +56,7 @@
 </ul>
 
 <h2>4. Something notable I learned</h2>
-<p>I learned that the database can do the math instead of the app. At first the Stats tab downloaded every round and averaged them in JavaScript. I changed it so the app asks Supabase for the average, and Supabase runs it as SQL. In Supabase's Query Performance page I could then see the exact query behind the screen, an <code>AVG</code> over <code>round_summary</code> with a <code>WHERE</code> clause built from the filters I picked in the app. It made the connection between the app and the database concrete: every number on the Stats tab is the result of a query I can read and run myself.</p>
+<p>I learned that normalizing real data is harder than normalizing a textbook example. The rules are simple, but deciding where each fact belongs isn't. My first <code>discs</code> table stored each disc's brand and flight numbers right on the disc, and that looked fine while I was the only user. Once other people could sign up, every Wraith in every bag would repeat the same numbers, so I split them into a <code>disc_models</code> table. Even then I had to give something up: a beat-up disc flies differently than a new one, and now I can't record that. Normalization wasn't a one-time step. I kept revisiting the design as the app grew.</p>
 
 <h2>5. Limitations</h2>
 <ul>
