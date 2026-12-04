@@ -2,8 +2,8 @@
 -- Disc Golf Bag Planner & Score Tracker: sample data (Phase 3)
 --
 -- Run after schema.sql. Everything here is real:
---   * courses: the 99 Utah courses in the PDGA course directory
---   * holes: par and distance for 38 courses, from PDGA tournament layouts and UDisc
+--   * courses: the 99 Utah courses in the PDGA course directory, plus Saddle Ridge (UDisc)
+--   * holes: par and distance for 41 courses, from PDGA tournament layouts and UDisc
 --   * disc_models: published flight numbers from each manufacturer
 --   * rounds and hole_scores: my own rounds, imported from my UDisc export
 --
@@ -18,7 +18,7 @@ begin;
 -- ---------------------------------------------------------------------
 -- Shared reference data
 -- ---------------------------------------------------------------------
--- 99 courses
+-- 100 courses: the 99 Utah courses in the PDGA directory, plus Saddle Ridge from UDisc
 insert into public.courses (course_id, course_name, city, year_established, holes_count) overriding system value values
   (1, 'Allen Howell Disc Golf Course', 'Ephraim', 2014, 18),
   (2, 'Art Dye Disc Golf Park', 'American Fork', 2006, 18),
@@ -115,10 +115,11 @@ insert into public.courses (course_id, course_name, city, year_established, hole
   (93, 'USU Eastern Disc Golf Course', 'Price', 2013, 18),
   (94, 'Utah Lake State Park Disc Golf Course', 'Provo', 2017, 9),
   (95, 'Utah State Hospital Disc Golf Course', 'Provo', 2010, 18),
-  (96, 'Utah Valley University', 'Orem', 2008, 18),
+  (96, 'Utah Valley University', 'Orem', 2008, 9),
   (97, 'Valais Park', 'Midway', 2017, 9),
   (98, 'Valley Regional Park Disc Golf Course', 'Salt Lake City', 2002, 18),
-  (99, 'Weber State Disc Golf Course', 'Ogden', 2017, 9);
+  (99, 'Weber State Disc Golf Course', 'Ogden', 2017, 9),
+  (100, 'Saddle Ridge', 'Lehi', 2010, 9);
 
 -- 154 holes on the 10 courses I play (PDGA tournament layouts and my UDisc screenshots)
 -- Art Dye Disc Golf Park
@@ -259,14 +260,14 @@ insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) o
   (290, 20, 10, 3, 260), (291, 20, 11, 3, 265), (292, 20, 12, 3, 320),
   (293, 20, 13, 3, 370), (294, 20, 14, 3, 180), (295, 20, 15, 4, 440),
   (296, 20, 16, 3, 325), (297, 20, 17, 3, 222), (298, 20, 18, 3, 210);
--- Dragonfly (PDGA layout: Blues, 2025-02-15)
+-- Dragonfly (UDisc layout)
 insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
-  (299, 21, 1, 3, 385), (300, 21, 2, 4, 473), (301, 21, 3, 3, 260),
-  (302, 21, 4, 3, 373), (303, 21, 5, 3, 261), (304, 21, 6, 4, 376),
-  (305, 21, 7, 3, 225), (306, 21, 8, 3, 277), (307, 21, 9, 3, 269),
-  (308, 21, 10, 3, 249), (309, 21, 11, 3, 242), (310, 21, 12, 3, 278),
-  (311, 21, 13, 3, 325), (312, 21, 14, 3, 345), (313, 21, 15, 3, 328),
-  (314, 21, 16, 3, 311), (315, 21, 17, 3, 314), (316, 21, 18, 4, 640);
+  (299, 21, 1, 3, 380), (300, 21, 2, 4, 521), (301, 21, 3, 3, 321),
+  (302, 21, 4, 3, 363), (303, 21, 5, 3, 260), (304, 21, 6, 4, 436),
+  (305, 21, 7, 3, 234), (306, 21, 8, 3, 307), (307, 21, 9, 3, 267),
+  (308, 21, 10, 3, 223), (309, 21, 11, 3, 263), (310, 21, 12, 3, 298),
+  (311, 21, 13, 3, 195), (312, 21, 14, 3, 362), (313, 21, 15, 3, 353),
+  (314, 21, 16, 3, 219), (315, 21, 17, 3, 251), (316, 21, 18, 4, 511);
 -- Dry Creek Trail Park (PDGA layout: Blue Teepads, 2025-06-29)
 insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
   (317, 22, 1, 3, 224), (318, 22, 2, 4, 445), (319, 22, 3, 3, 209),
@@ -414,6 +415,23 @@ insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) o
   (635, 98, 10, 3, 193), (636, 98, 11, 3, 208), (637, 98, 12, 3, 188),
   (638, 98, 13, 3, 274), (639, 98, 14, 3, 304), (640, 98, 15, 3, 335),
   (641, 98, 16, 3, 266), (642, 98, 17, 3, 239), (643, 98, 18, 3, 218);
+
+-- 27 holes from my UDisc screenshots
+-- Utah Valley University (UDisc)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (644, 96, 1, 3, 222), (645, 96, 2, 3, 211), (646, 96, 3, 3, 215),
+  (647, 96, 4, 3, 173), (648, 96, 5, 3, 147), (649, 96, 6, 4, 480),
+  (650, 96, 7, 3, 148), (651, 96, 8, 3, 269), (652, 96, 9, 3, 183);
+-- Utah Lake State Park Disc Golf Course (UDisc)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (653, 94, 1, 3, 239), (654, 94, 2, 3, 160), (655, 94, 3, 3, 254),
+  (656, 94, 4, 3, 148), (657, 94, 5, 3, 388), (658, 94, 6, 3, 271),
+  (659, 94, 7, 3, 247), (660, 94, 8, 3, 628), (661, 94, 9, 3, 181);
+-- Saddle Ridge (UDisc)
+insert into public.holes (hole_id, course_id, hole_number, par, distance_feet) overriding system value values
+  (662, 100, 1, 3, 233), (663, 100, 2, 3, 259), (664, 100, 3, 3, 246),
+  (665, 100, 4, 3, 335), (666, 100, 5, 3, 262), (667, 100, 6, 3, 240),
+  (668, 100, 7, 3, 318), (669, 100, 8, 3, 282), (670, 100, 9, 3, 312);
 
 -- 31 disc models (speed, glide, turn, fade)
 insert into public.disc_models (model_id, brand, model_name, category, speed, glide, turn, fade) overriding system value values
